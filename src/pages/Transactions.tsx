@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Icon } from '../icons';
 import { useApp } from '../ctx';
 import { catLabel, catMap, matchesFilter, totalsFor, txBase } from '../lib/calc';
 import { useData } from '../lib/store';
@@ -53,7 +54,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
       <PeriodNav kind={kind} refDate={ref} onChange={(k, r) => setFilter({ ...filter, kind: k, ref: r })} />
 
       <div className="search">
-        <span>🔍</span>
+        <Icon name="search" size={18} className="muted" />
         <input
           type="search"
           placeholder={t('search_ph')}
@@ -80,7 +81,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
           <option value="">{t('all_wallets')}</option>
           {d.wallets.map((w) => (
             <option key={w.id} value={w.id}>
-              {w.icon} {w.name}
+              {w.name}
             </option>
           ))}
         </select>
@@ -88,10 +89,10 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
           <option value="">{t('all_categories')}</option>
           {roots.map((c) => (
             <option key={c.id} value={c.id}>
-              {c.icon} {catLabel(c, lang)}
+              {catLabel(c, lang)}
             </option>
           ))}
-          {catSel?.parentId && <option value={catSel.id}>↳ {catLabel(catSel, lang)}</option>}
+          {catSel?.parentId && <option value={catSel.id}>— {catLabel(catSel, lang)}</option>}
         </select>
       </div>
 
@@ -99,7 +100,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
         <div className="chips">
           {filter.tag && (
             <button className="chip on" onClick={() => setFilter({ ...filter, tag: undefined })}>
-              #{filter.tag} ✕
+              #{filter.tag} <Icon name="close" size={12} />
             </button>
           )}
           {hasFilter && (
@@ -117,7 +118,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
         </div>
         <div>
           <span className="small muted">{t('expense')}</span>
-          <strong className="neg">{money(totals.expense)}</strong>
+          <strong className="exp">{money(totals.expense)}</strong>
         </div>
         <div>
           <span className="small muted">{t('net')}</span>
@@ -126,7 +127,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
       </div>
 
       {groups.length === 0 ? (
-        <Empty icon="🧾" text={t('no_results')} />
+        <Empty icon="receipt" text={t('no_results')} />
       ) : (
         groups.map(([date, items]) => {
           const dt = totalsFor(d, items);
@@ -138,7 +139,7 @@ export default function Transactions({ filter, setFilter }: { filter: TxFilter; 
                 </div>
                 <div className="small muted">
                   {dt.income > 0 && <span className="pos">+{money(dt.income)} </span>}
-                  {dt.expense > 0 && <span className="neg">−{money(dt.expense)}</span>}
+                  {dt.expense > 0 && <span className="exp">−{money(dt.expense)}</span>}
                 </div>
               </div>
               <div className="card flush">
