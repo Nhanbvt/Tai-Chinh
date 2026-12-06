@@ -1,44 +1,52 @@
+/* Bảng màu mệnh Kim: ghi bạc + vàng champagne (Thổ sinh Kim). Tránh Hỏa: đỏ/cam/hồng/tím. */
 :root {
-  --bg: #f5f6fa;
-  --card: #ffffff;
-  --text: #171a2b;
-  --muted: #6b7185;
-  --line: #e6e8f0;
-  --accent: #4f46e5;
-  --accent-soft: #eef0ff;
-  --red: #ef4444;
-  --green: #10b981;
-  --blue: #3b82f6;
-  --orange: #f59e0b;
-  --shadow: 0 1px 2px rgba(20, 24, 50, 0.06), 0 4px 14px rgba(20, 24, 50, 0.04);
-  --radius: 16px;
+  --bg: #F4F2EC;
+  --card: #FFFFFF;
+  --text: #25262B;
+  --muted: #706D66;
+  --line: #E6E2D8;
+  --accent: #8F6B1D;
+  --accent-soft: #F3ECD9;
+  --gold: #A07C2E;
+  --gold-grad: linear-gradient(135deg, #C9A24A 0%, #A07C2E 100%);
+  --on-solid: #FFFFFF;
+  --income: #8F6B1D;
+  --text-inv: #FFFFFF;
+  --c-expense: #3F4248;
+  --c-transfer: #5E6874;
+  --chart-exp: #4A4D55;
+  --danger: #8A4B2D;
+  --warn: #B28F45;
+  --red: var(--danger);
+  --green: var(--income);
+  --blue: var(--c-transfer);
+  --orange: var(--warn);
+  --shadow: 0 1px 2px rgba(60, 50, 30, 0.06), 0 6px 18px rgba(60, 50, 30, 0.05);
+  --radius: 18px;
   --nav-h: 64px;
+  --hero-bg: linear-gradient(145deg, #34363C 0%, #25262B 60%, #3A3326 130%);
   color-scheme: light;
 }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme='light']) {
-    --bg: #0f1220;
-    --card: #181c30;
-    --text: #eceef7;
-    --muted: #9aa1ba;
-    --line: #272c47;
-    --accent: #818cf8;
-    --accent-soft: #232852;
-    --shadow: none;
+  :root:not([data-theme='light']) { 
+    --bg: #17171A; --card: #212125; --text: #ECE9E1; --muted: #A09C92; --line: #302F2F;
+    --accent: #D4B363; --accent-soft: #2E2A1F; --gold: #D4B363;
+    --gold-grad: linear-gradient(135deg, #E2C77E 0%, #C49A3F 100%);
+    --on-solid: #1B1A17; --income: #D4B363; --c-expense: #D9D6CE; --c-transfer: #9FA8B3;
+    --chart-exp: #B9B5AA; --danger: #D49A7A; --warn: #E2C77E; --shadow: none;
+    --hero-bg: linear-gradient(145deg, #2B2A2B 0%, #1F1F21 60%, #3A3326 130%);
     color-scheme: dark;
-  }
+   }
 }
-:root[data-theme='dark'] {
-  --bg: #0f1220;
-  --card: #181c30;
-  --text: #eceef7;
-  --muted: #9aa1ba;
-  --line: #272c47;
-  --accent: #818cf8;
-  --accent-soft: #232852;
-  --shadow: none;
-  color-scheme: dark;
-}
+:root[data-theme='dark'] { 
+    --bg: #17171A; --card: #212125; --text: #ECE9E1; --muted: #A09C92; --line: #302F2F;
+    --accent: #D4B363; --accent-soft: #2E2A1F; --gold: #D4B363;
+    --gold-grad: linear-gradient(135deg, #E2C77E 0%, #C49A3F 100%);
+    --on-solid: #1B1A17; --income: #D4B363; --c-expense: #D9D6CE; --c-transfer: #9FA8B3;
+    --chart-exp: #B9B5AA; --danger: #D49A7A; --warn: #E2C77E; --shadow: none;
+    --hero-bg: linear-gradient(145deg, #2B2A2B 0%, #1F1F21 60%, #3A3326 130%);
+    color-scheme: dark;
+   }
 
 * {
   box-sizing: border-box;
@@ -49,7 +57,7 @@ body {
   margin: 0;
   background: var(--bg);
   color: var(--text);
-  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-family: 'Be Vietnam Pro', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   font-size: 15px;
   line-height: 1.4;
 }
@@ -152,10 +160,14 @@ main {
   font-size: 12.5px;
 }
 .pos {
-  color: var(--green);
+  color: var(--income);
 }
-.neg {
-  color: var(--red);
+.neg,
+.exp {
+  color: var(--text);
+}
+.danger {
+  color: var(--danger);
 }
 .dim {
   opacity: 0.55;
@@ -169,8 +181,8 @@ main {
   text-align: center;
 }
 .error {
-  background: #ef444420;
-  color: var(--red);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
   padding: 10px 12px;
   border-radius: 12px;
   margin-top: 10px;
@@ -223,8 +235,8 @@ main {
   font-size: 14px;
 }
 .hero {
-  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 55%, #0ea5a4 130%);
-  color: #fff;
+  background: var(--hero-bg);
+  color: #F3ECD9;
   border: none;
 }
 .hero-label {
@@ -259,11 +271,11 @@ main {
 .btn.primary {
   background: var(--accent);
   border-color: var(--accent);
-  color: #fff;
+  color: var(--on-solid);
 }
 .btn.danger {
-  color: var(--red);
-  border-color: #ef444455;
+  color: var(--danger);
+  border-color: color-mix(in srgb, var(--danger) 35%, transparent);
 }
 .btn.block {
   width: 100%;
@@ -476,16 +488,16 @@ main {
   font-size: 13px;
 }
 .alert.warn {
-  background: #f59e0b22;
-  color: #b45309;
+  background: color-mix(in srgb, var(--warn) 18%, transparent);
+  color: var(--muted);
 }
 .alert.bad {
-  background: #ef444422;
-  color: var(--red);
+  background: color-mix(in srgb, var(--danger) 14%, transparent);
+  color: var(--danger);
 }
 .alert.good {
-  background: #10b98122;
-  color: var(--green);
+  background: var(--accent-soft);
+  color: var(--accent);
 }
 
 /* Segmented */
@@ -525,6 +537,9 @@ main {
   margin: 6px 0;
 }
 .chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   border: 1px solid var(--line);
   background: var(--card);
   border-radius: 99px;
@@ -532,9 +547,9 @@ main {
   font-size: 13.5px;
 }
 .chip.on {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: #fff;
+  background: var(--gold-grad);
+  border-color: transparent;
+  color: var(--on-solid);
 }
 .chips.quick {
   justify-content: center;
@@ -784,12 +799,12 @@ main {
   width: 56px;
   height: 56px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #fff;
-  font-size: 32px;
+  background: var(--gold-grad);
+  color: var(--on-solid);
+  font-size: 0;
   line-height: 1;
   margin: -26px auto 0;
-  box-shadow: 0 6px 16px rgba(79, 70, 229, 0.45);
+  box-shadow: 0 8px 20px rgba(160, 124, 46, 0.38);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -843,8 +858,8 @@ main {
   left: 50%;
   bottom: calc(var(--nav-h) + 30px + env(safe-area-inset-bottom));
   transform: translateX(-50%);
-  background: #111827;
-  color: #fff;
+  background: #25262B;
+  color: #F3ECD9;
   padding: 10px 16px;
   border-radius: 12px;
   z-index: 80;
@@ -910,3 +925,35 @@ main {
 .keypad button:active {
   background: var(--accent-soft);
 }
+
+/* ── Bổ sung giao diện mới ── */
+.ic { display: inline-block; flex: none; vertical-align: -0.2em; }
+.brand { display: flex; align-items: center; gap: 10px; }
+.brand h1 { font-size: 19px; letter-spacing: -0.2px; }
+.icon-btn.ring { border: 1px solid var(--line); background: var(--card); border-radius: 12px; width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; color: var(--text); }
+.stat-label, .h-ic { display: inline-flex; align-items: center; gap: 6px; }
+.h-ic { color: var(--text); }
+.inline-ic { margin-left: 5px; color: var(--muted); }
+.chev { color: var(--muted); display: inline-flex; }
+.hero { position: relative; overflow: hidden; box-shadow: 0 10px 28px rgba(37, 38, 43, 0.28); }
+.hero::after { content: ''; position: absolute; right: -40px; top: -40px; width: 160px; height: 160px; border-radius: 50%; border: 22px solid rgba(212, 179, 99, 0.13); }
+.hero-label { color: #CFC7B2; opacity: 1; }
+.hero-amount { font-weight: 600; font-variant-numeric: tabular-nums; }
+.tx-amt, .hero-sub, .stat strong { font-variant-numeric: tabular-nums; }
+.card { border: 1px solid var(--line); }
+.sheet-grab { width: 38px; height: 4px; border-radius: 4px; background: var(--line); margin: 0 auto 10px; }
+.mini-label { font-size: 11.5px; letter-spacing: 0.4px; text-transform: uppercase; color: var(--muted); margin: 10px 0 6px; }
+.icon-groups { max-height: 46vh; overflow: auto; }
+.empty-icon { color: var(--gold); opacity: 0.8; margin-bottom: 8px; }
+.alert { display: flex; align-items: center; gap: 6px; }
+.bottom-nav button.active { color: var(--accent); }
+:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+.ic { fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ic .t { fill: currentColor; fill-opacity: 0.16; stroke: none; }
+.bottom-nav .fab .ic { stroke-width: 2.2; }
+.debt-meta { display: flex; justify-content: space-between; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+.debt-sched { margin-top: 8px; padding: 8px 10px; border-radius: 10px; background: var(--accent-soft); }
+.debt-sched .ic { margin-right: 4px; }
+.debt-sched.danger { color: var(--danger); }
+.chip .ic { margin-right: 2px; }

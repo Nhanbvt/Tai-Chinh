@@ -86,9 +86,12 @@ export interface Recurring {
 export interface DebtPayment {
   id: string;
   date: string;
-  amount: number;
+  amount: number; // tổng đã trả (gốc + lãi)
+  interest?: number; // phần lãi trong khoản trả (không trừ vào dư nợ gốc)
   note: string;
 }
+
+export type DebtCat = 'person' | 'vehicle' | 'bank' | 'house' | 'land' | 'other';
 
 export interface Debt {
   id: string;
@@ -99,6 +102,30 @@ export interface Debt {
   due?: string;
   note: string;
   payments: DebtPayment[];
+  cat?: DebtCat; // loại: người, xe, ngân hàng, nhà, đất...
+  monthly?: number; // số tiền trả góp mỗi tháng
+  payDay?: number; // ngày trả hằng tháng (1..28)
+}
+
+export type InvKind = 'finance' | 'crypto' | 'gold' | 'estate' | 'business' | 'other';
+
+export interface InvFlow {
+  id: string;
+  date: string;
+  type: 'in' | 'out'; // in: rót tiền vào khoản đầu tư; out: rút/thu về
+  amount: number;
+  note: string;
+}
+
+export interface Investment {
+  id: string;
+  name: string;
+  kind: InvKind;
+  color: string;
+  value?: number; // giá trị hiện tại do người dùng cập nhật
+  valueDate?: string;
+  note: string;
+  flows: InvFlow[];
 }
 
 export interface Settings {
@@ -123,6 +150,7 @@ export interface AppData {
   goals: Goal[];
   recurrings: Recurring[];
   debts: Debt[];
+  investments: Investment[];
   settings: Settings;
 }
 

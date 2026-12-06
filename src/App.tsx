@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Icon } from './icons';
 import { Ctx, Tab } from './ctx';
 import { actions, nextDueDate, useData } from './lib/store';
 import { useT } from './lib/i18n';
@@ -31,7 +32,7 @@ export default function App() {
     else r.setAttribute('data-theme', s.theme);
     r.lang = s.lang;
     const dark = s.theme === 'dark' || (s.theme === 'auto' && window.matchMedia?.('(prefers-color-scheme: dark)').matches);
-    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#0f1220' : '#4f46e5');
+    document.querySelector('meta[name="theme-color"]')?.setAttribute('content', dark ? '#17171A' : '#25262B');
   }, [s.theme, s.lang]);
 
   // Tự ghi giao dịch định kỳ + khóa lại khi ẩn app lâu
@@ -106,10 +107,10 @@ export default function App() {
   if (locked && s.pinHash) return <LockScreen onUnlock={() => setLocked(false)} />;
 
   const nav: { id: Tab; icon: string; label: string }[] = [
-    { id: 'home', icon: '🏠', label: t('nav_home') },
-    { id: 'tx', icon: '🧾', label: t('nav_tx') },
-    { id: 'reports', icon: '📊', label: t('nav_reports') },
-    { id: 'plan', icon: '🎯', label: t('nav_plan') },
+    { id: 'home', icon: 'dashboard', label: t('nav_home') },
+    { id: 'tx', icon: 'list', label: t('nav_tx') },
+    { id: 'reports', icon: 'chart', label: t('nav_reports') },
+    { id: 'plan', icon: 'target', label: t('nav_plan') },
   ];
 
   return (
@@ -126,16 +127,16 @@ export default function App() {
         <nav className="bottom-nav">
           {nav.slice(0, 2).map((n) => (
             <button key={n.id} className={tab === n.id ? 'active' : ''} onClick={() => ctx.goTab(n.id)}>
-              <span>{n.icon}</span>
+              <Icon name={n.icon} size={24} />
               <small>{n.label}</small>
             </button>
           ))}
           <button className="fab" onClick={() => setSheet({})} aria-label={t('add_tx')}>
-            +
+            <Icon name="plus" size={26} />
           </button>
           {nav.slice(2).map((n) => (
             <button key={n.id} className={tab === n.id ? 'active' : ''} onClick={() => ctx.goTab(n.id)}>
-              <span>{n.icon}</span>
+              <Icon name={n.icon} size={24} />
               <small>{n.label}</small>
             </button>
           ))}

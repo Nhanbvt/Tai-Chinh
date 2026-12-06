@@ -1,10 +1,29 @@
-import { ReactNode, useEffect } from 'react';
+import { ReactNode, useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
-import { COLORS, EMOJIS } from './lib/defaults';
+import { COLORS } from './lib/defaults';
+import { ICON_GROUPS, Icon } from './icons';
 import { useData } from './lib/store';
 import { useLang, useT } from './lib/i18n';
-import { periodRange, rangeLabel, shiftRef, todayISO } from './lib/utils';
+import { mixWhite, periodRange, rangeLabel, shiftRef, todayISO } from './lib/utils';
 import type { PeriodKind } from './types';
+
+/** Đang ở giao diện tối? (theo cài đặt hoặc theo hệ thống) */
+const mq = typeof window !== 'undefined' && window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+const subMq = (cb: () => void) => {
+  mq?.addEventListener?.('change', cb);
+  return () => mq?.removeEventListener?.('change', cb);
+};
+export function useDark(): boolean {
+  const theme = useData().settings.theme;
+  const sys = useSyncExternalStore(subMq, () => !!mq?.matches, () => false);
+  return theme === 'dark' || (theme === 'auto' && sys);
+}
+
+/** Màu dùng cho icon / biểu đồ: sáng hơn một chút ở nền tối để đủ tương phản */
+export function useTone(): (hex: string) => string {
+  const dark = useDark();
+  return (hex: string) => (dark ? mixWhite(hex, 0.42) : hex);
+}
 
 export function Sheet({
   title,
@@ -19,6 +38,7 @@ export function Sheet({
   footer?: ReactNode;
   tall?: boolean;
 }) {
+  const t = useT();
   useEffect(() => {
     document.body.classList.add('noscroll');
     return () => {
@@ -27,11 +47,12 @@ export function Sheet({
   }, []);
   return createPortal(
     <div className="overlay" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
-      <div className={'sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true">
+      <div className={'sheet' + (tall ? ' tall' : '')} role="dialog" aria-modal="true" aria-label={title}>
+        <div className="sheet-grab" aria-hidden="true" />
         <div className="sheet-head">
           <h3>{title}</h3>
-          <button className="icon-btn" onClick={onClose} aria-label="close">
-            ✕
+          <button className="icon-btn" onClick={onClose} aria-label={t('close')}>
+            <Icon name="close" size={20} />
           </button>
         </div>
         <div className="sheet-body">{children}</div>
@@ -54,13 +75,15 @@ export function Segmented<T extends string>({
   small?: boolean;
 }) {
   return (
-    <div className={'seg' + (small ? ' small' : '')}>
+    <div className={'seg' + (small ? ' small' : '')} role="tablist">
       {options.map((o) => (
         <button
           key={o.v}
           type="button"
+          role="tab"
+          aria-selected={value === o.v}
           className={value === o.v ? 'active' : ''}
-          style={value === o.v && o.color ? { background: o.color, color: '#fff' } : undefined}
+          style={value === o.v && o.color ? { background: o.color, color: 'var(--on-solid)' } : undefined}
           onClick={() => onChange(o.v)}
         >
           {o.label}
@@ -81,12 +104,20 @@ export function Field({ label, children, hint }: { label: string; children: Reac
 }
 
 export function IconPicker({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  const t = useT();
   return (
-    <div className="picker">
-      {EMOJIS.map((e) => (
-        <button type="button" key={e} className={'pick' + (value === e ? ' on' : '')} onClick={() => onChange(e)}>
-          {e}
-        </button>
+    <div className="icon-groups">
+      {ICON_GROUPS.map((g) => (
+        <div key={g.key}>
+          <div className="mini-label">{t(g.key)}</div>
+          <div className="picker">
+            {g.names.map((n) => (
+              <button type="button" key={n} className={'pick' + (value === n ? ' on' : '')} onClick={() => onChange(n)} aria-label={n} aria-pressed={value === n}>
+                <Icon name={n} size={22} />
+              </button>
+            ))}
+          </div>
+        </div>
       ))}
     </div>
   );
@@ -103,6 +134,7 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (v: 
           style={{ background: c }}
           onClick={() => onChange(c)}
           aria-label={c}
+          aria-pressed={value === c}
         />
       ))}
     </div>
@@ -112,8 +144,8 @@ export function ColorPicker({ value, onChange }: { value: string; onChange: (v: 
 export function Progress({ pct, color, warn }: { pct: number; color?: string; warn?: boolean }) {
   const p = Math.max(0, Math.min(100, pct));
   return (
-    <div className="progress">
-      <div className="bar" style={{ width: p + '%', background: warn ? 'var(--red)' : color || 'var(--accent)' }} />
+    <div className="progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(p)}>
+      <div className="bar" style={{ width: p + '%', background: warn ? 'var(--danger)' : color || 'var(--gold-grad)' }} />
     </div>
   );
 }
@@ -121,17 +153,22 @@ export function Progress({ pct, color, warn }: { pct: number; color?: string; wa
 export function Empty({ icon, text, action }: { icon: string; text: string; action?: ReactNode }) {
   return (
     <div className="empty">
-      <div className="empty-icon">{icon}</div>
+      <div className="empty-icon">
+        <Icon name={icon} size={34} />
+      </div>
       <p>{text}</p>
       {action}
     </div>
   );
 }
 
+/** Ô icon bo góc, nền nhạt theo màu danh mục */
 export function IconBadge({ icon, color, size = 40 }: { icon: string; color: string; size?: number }) {
+  const tone = useTone();
+  const c = tone(color);
   return (
-    <div className="badge" style={{ width: size, height: size, background: color + '26', fontSize: size * 0.5 }}>
-      {icon}
+    <div className="badge" style={{ width: size, height: size, background: c + '24', color: c, borderRadius: Math.round(size * 0.32) }}>
+      <Icon name={icon} size={Math.round(size * 0.56)} />
     </div>
   );
 }
@@ -155,17 +192,13 @@ export function PeriodNav({
   const ks = kinds ?? ['week', 'month', 'year'];
   return (
     <div className="period-nav">
-      <button className="icon-btn" onClick={() => onChange(kind, shiftRef(kind, refDate, -1, s.monthStartDay, s.weekStart))}>
-        ‹
+      <button className="icon-btn" aria-label={t('prev')} onClick={() => onChange(kind, shiftRef(kind, refDate, -1, s.monthStartDay, s.weekStart))}>
+        <Icon name="back" size={20} />
       </button>
       <div className="period-label">
         <strong>{label}</strong>
         {ks.length > 1 && (
-          <select
-            value={kind}
-            onChange={(e) => onChange(e.target.value as PeriodKind, refDate)}
-            aria-label="period"
-          >
+          <select value={kind} onChange={(e) => onChange(e.target.value as PeriodKind, refDate)} aria-label={t('period')}>
             {ks.map((k) => (
               <option key={k} value={k}>
                 {t('period_' + k)}
@@ -174,8 +207,8 @@ export function PeriodNav({
           </select>
         )}
       </div>
-      <button className="icon-btn" onClick={() => onChange(kind, shiftRef(kind, refDate, 1, s.monthStartDay, s.weekStart))}>
-        ›
+      <button className="icon-btn" aria-label={t('next_period')} onClick={() => onChange(kind, shiftRef(kind, refDate, 1, s.monthStartDay, s.weekStart))}>
+        <Icon name="next" size={20} />
       </button>
       <button className="link-btn" onClick={() => onChange(kind, todayISO())}>
         {t('today')}
