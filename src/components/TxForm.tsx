@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '../icons';
 import { catLabel, catMap, walletOf } from '../lib/calc';
 import { actions, useData } from '../lib/store';
 import { useLang, useMoney, useT } from '../lib/i18n';
@@ -44,7 +45,7 @@ export function CategoryPicker({
               if (!c) return null;
               return (
                 <button key={id} className={'chip' + (value === id ? ' on' : '')} onClick={() => onPick(id)}>
-                  {c.icon} {catLabel(c, lang)}
+                  <Icon name={c.icon} size={15} /> {catLabel(c, lang)}
                 </button>
               );
             })}
@@ -63,7 +64,7 @@ export function CategoryPicker({
               <div className="chips">
                 {kids.map((k) => (
                   <button key={k.id} className={'chip' + (value === k.id ? ' on' : '')} onClick={() => onPick(k.id)}>
-                    {k.icon} {catLabel(k, lang)}
+                    <Icon name={k.icon} size={15} /> {catLabel(k, lang)}
                   </button>
                 ))}
               </div>
@@ -224,7 +225,7 @@ export function TxForm({
     onClose();
   };
 
-  const typeColor = type === 'expense' ? 'var(--red)' : type === 'income' ? 'var(--green)' : 'var(--blue)';
+  const typeColor = type === 'expense' ? 'var(--c-expense)' : type === 'income' ? 'var(--income)' : 'var(--c-transfer)';
 
   return (
     <Sheet
@@ -257,9 +258,9 @@ export function TxForm({
         value={type}
         onChange={switchType}
         options={[
-          { v: 'expense', label: t('expense'), color: 'var(--red)' },
-          { v: 'income', label: t('income'), color: 'var(--green)' },
-          { v: 'transfer', label: t('transfer'), color: 'var(--blue)' },
+          { v: 'expense', label: t('expense'), color: 'var(--c-expense)' },
+          { v: 'income', label: t('income'), color: 'var(--income)' },
+          { v: 'transfer', label: t('transfer'), color: 'var(--c-transfer)' },
         ]}
       />
 
@@ -287,8 +288,8 @@ export function TxForm({
             +{v >= 1000 ? v / 1000 + 'k' : v}
           </button>
         ))}
-        <button className="chip" onClick={() => setAmountStr('')}>
-          ⌫
+        <button className="chip" onClick={() => setAmountStr('')} aria-label={t('clear')}>
+          <Icon name="close" size={14} />
         </button>
       </div>
 
@@ -299,14 +300,14 @@ export function TxForm({
               <>
                 <IconBadge icon={cat.icon} color={cat.color} size={30} />
                 <span>
-                  {cat.parentId ? catLabel(cm.get(cat.parentId), lang) + ' › ' : ''}
+                  {cat.parentId ? catLabel(cm.get(cat.parentId), lang) + ' / ' : ''}
                   {catLabel(cat, lang)}
                 </span>
               </>
             ) : (
               <span className="muted">{t('pick_category')}</span>
             )}
-            <span className="chev">›</span>
+            <Icon name="next" size={18} className="chev" />
           </button>
         </Field>
       )}
@@ -316,7 +317,7 @@ export function TxForm({
           <select value={walletId} onChange={(e) => setWalletId(e.target.value)}>
             {wallets.map((w) => (
               <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
+                {w.name}
               </option>
             ))}
           </select>
@@ -328,7 +329,7 @@ export function TxForm({
                 .filter((w) => w.id !== walletId)
                 .map((w) => (
                   <option key={w.id} value={w.id}>
-                    {w.icon} {w.name}
+                    {w.name}
                   </option>
                 ))}
             </select>
