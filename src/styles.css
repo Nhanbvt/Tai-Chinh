@@ -957,3 +957,5 @@ main {
 .debt-sched .ic { margin-right: 4px; }
 .debt-sched.danger { color: var(--danger); }
 .chip .ic { margin-right: 2px; }
+.quick-transfer { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.quick-transfer .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: 12.5px; padding: 10px 8px; }
