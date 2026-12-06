@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Icon, Logo } from '../icons';
 import { useData } from '../lib/store';
 import { useT } from '../lib/i18n';
 import { sha256 } from '../lib/utils';
@@ -34,7 +35,7 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
   return (
     <div className="lock">
       <div className="lock-box">
-        <div className="lock-icon">🔒</div>
+        <div className="lock-icon"><Logo size={56} /></div>
         <h2>{t('app_name')}</h2>
         <p className="muted">{bad ? t('pin_wrong') : t('enter_pin')}</p>
         <div className={'dots' + (bad ? ' shake' : '')}>
@@ -47,8 +48,8 @@ export default function LockScreen({ onUnlock }: { onUnlock: () => void }) {
             k === '' ? (
               <span key={i} />
             ) : (
-              <button key={i} onClick={() => press(k)}>
-                {k}
+              <button key={i} onClick={() => press(k)} aria-label={k === '⌫' ? t('delete') : k}>
+                {k === '⌫' ? <Icon name="back" size={24} /> : k}
               </button>
             )
           )}
