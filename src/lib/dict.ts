@@ -59,6 +59,8 @@ export const DICT: Record<string, [string, string]> = {
   inv_pl: ['Lãi / lỗ', 'Profit / loss'],
   inv_total_value: ['Tổng giá trị', 'Total value'],
   inv_history: ['Lịch sử dòng tiền', 'Cash flow'],
+  bank_to_cash: ['Ngân hàng → Tiền mặt', 'Bank → Cash'],
+  cash_to_bank: ['Tiền mặt → Ngân hàng', 'Cash → Bank'],
   greet_morning: ['Chào buổi sáng', 'Good morning'],
   greet_afternoon: ['Chào buổi chiều', 'Good afternoon'],
   greet_evening: ['Chào buổi tối', 'Good evening'],
