@@ -1,21 +1,52 @@
 import { useSyncExternalStore } from 'react';
-import type { AppData, Budget, Category, Debt, Goal, Recurring, Settings, Tx, Wallet } from '../types';
-import { defaultData } from './defaults';
+import type { AppData, Budget, Category, Debt, Goal, InvFlow, Investment, Recurring, Settings, Tx, Wallet } from '../types';
+import { COLORS, DEFAULT_CATEGORIES, DEFAULT_WALLETS, OLD_COLORS, defaultData } from './defaults';
+import { EMOJI_MAP, hasIcon } from '../icons';
 import { addDays, addMonths, fromISO, toISO, todayISO, uid } from './utils';
 
 const KEY = 'chitieu.data.v1';
 
+function fixIcon(icon: string | undefined, fallback: string): string {
+  if (hasIcon(icon)) return icon;
+  return (icon && EMOJI_MAP[icon]) || fallback;
+}
+
+function fixColor(color: string | undefined): string {
+  if (!color) return COLORS[0];
+  const i = OLD_COLORS.indexOf(color.toLowerCase());
+  return i >= 0 ? COLORS[i] : color;
+}
+
 function migrate(raw: Partial<AppData>): AppData {
   const base = defaultData();
+  const catDef = new Map(DEFAULT_CATEGORIES.map((c) => [c.id, c]));
+  const walDef = new Map(DEFAULT_WALLETS.map((w) => [w.id, w]));
+  const categories = (Array.isArray(raw.categories) && raw.categories.length ? raw.categories : base.categories).map((c) => {
+    const d = catDef.get(c.id);
+    // danh mục mặc định: luôn dùng icon & màu của bản thiết kế mới
+    if (d) return { ...c, icon: d.icon, color: d.color };
+    return { ...c, icon: fixIcon(c.icon, 'box'), color: fixColor(c.color) };
+  });
+  for (const id of ['c_inv_out', 'c_inv_in']) {
+    const d = catDef.get(id);
+    if (d && !categories.some((c) => c.id === id)) categories.push({ ...d });
+  }
+  const wallets = (Array.isArray(raw.wallets) && raw.wallets.length ? raw.wallets : base.wallets).map((w) => {
+    const d = walDef.get(w.id);
+    if (d) return { ...w, icon: d.icon, color: d.color };
+    return { ...w, icon: fixIcon(w.icon, 'card'), color: fixColor(w.color) };
+  });
+  const goals = (Array.isArray(raw.goals) ? raw.goals : []).map((g) => ({ ...g, icon: fixIcon(g.icon, 'target'), color: fixColor(g.color) }));
   return {
     version: 1,
-    wallets: Array.isArray(raw.wallets) && raw.wallets.length ? raw.wallets : base.wallets,
-    categories: Array.isArray(raw.categories) && raw.categories.length ? raw.categories : base.categories,
+    wallets,
+    categories,
     txs: Array.isArray(raw.txs) ? raw.txs : [],
     budgets: Array.isArray(raw.budgets) ? raw.budgets : [],
-    goals: Array.isArray(raw.goals) ? raw.goals : [],
+    goals,
     recurrings: Array.isArray(raw.recurrings) ? raw.recurrings : [],
     debts: Array.isArray(raw.debts) ? raw.debts : [],
+    investments: Array.isArray(raw.investments) ? raw.investments : [],
     settings: { ...base.settings, ...(raw.settings || {}) },
   };
 }
@@ -243,7 +274,7 @@ export const actions = {
   deleteDebt(id: string) {
     commit({ ...data, debts: data.debts.filter((d) => d.id !== id) });
   },
-  payDebt(id: string, amount: number, date: string, note: string, walletId?: string) {
+  payDebt(id: string, amount: number, date: string, note: string, walletId?: string, interest?: number) {
     const d = data.debts.find((x) => x.id === id);
     if (!d || !(amount > 0)) return;
     let txs = data.txs;
@@ -264,9 +295,38 @@ export const actions = {
     }
     commit({
       ...data,
-      debts: upsert(data.debts, { ...d, payments: [...d.payments, { id: uid(), date, amount, note }] }),
+      debts: upsert(data.debts, { ...d, payments: [...d.payments, { id: uid(), date, amount, interest: interest && interest > 0 ? interest : undefined, note }] }),
       txs,
     });
+  },
+
+  saveInvestment(inv: Investment) {
+    commit({ ...data, investments: upsert(data.investments, inv) });
+  },
+  deleteInvestment(id: string) {
+    commit({ ...data, investments: data.investments.filter((x) => x.id !== id) });
+  },
+  addInvFlow(id: string, type: 'in' | 'out', amount: number, date: string, note: string, walletId?: string) {
+    const inv = data.investments.find((x) => x.id === id);
+    if (!inv || !(amount > 0)) return;
+    const flow: InvFlow = { id: uid(), date, type, amount, note };
+    let txs = data.txs;
+    if (walletId) {
+      txs = [
+        ...txs,
+        {
+          id: uid(),
+          type: type === 'in' ? 'expense' : 'income',
+          amount,
+          walletId,
+          categoryId: type === 'in' ? 'c_inv_out' : 'c_inv_in',
+          date,
+          note: note || inv.name,
+          tags: [],
+        },
+      ];
+    }
+    commit({ ...data, investments: upsert(data.investments, { ...inv, flows: [...inv.flows, flow] }), txs });
   },
 
   setSettings(patch: Partial<Settings>) {
@@ -324,7 +384,7 @@ export const actions = {
       { id: uid(), name: 'Tổng chi tiêu', categoryIds: [], amount: 12000000, period: 'month' },
     ];
     const goals: Goal[] = [
-      { id: uid(), name: 'Mua laptop', icon: '💻', color: '#6366f1', target: 25000000, deposits: [{ id: uid(), date: addDays(today, -20), amount: 5000000, note: '' }] },
+      { id: uid(), name: 'Mua laptop', icon: 'laptop', color: COLORS[0], target: 25000000, deposits: [{ id: uid(), date: addDays(today, -20), amount: 5000000, note: '' }] },
     ];
     commit({
       ...d,

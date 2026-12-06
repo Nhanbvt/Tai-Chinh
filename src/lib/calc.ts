@@ -1,5 +1,5 @@
-import type { AppData, Budget, Category, Tx, Wallet } from '../types';
-import { Range, inRange, periodRange } from './utils';
+import type { AppData, Budget, Category, Debt, Tx, Wallet } from '../types';
+import { Range, addMonths, inRange, periodRange } from './utils';
 
 export function catMap(d: AppData): Map<string, Category> {
   return new Map(d.categories.map((c) => [c.id, c]));
@@ -140,8 +140,17 @@ export function budgetSpent(d: AppData, b: Budget, ref: string): number {
 }
 
 /** Tổng số dư còn nợ của một khoản vay/mượn */
-export function debtRemaining(debt: { amount: number; payments: { amount: number }[] }): number {
-  return Math.max(0, debt.amount - debt.payments.reduce((s, p) => s + p.amount, 0));
+export function debtRemaining(debt: { amount: number; payments: { amount: number; interest?: number }[] }): number {
+  return Math.max(0, debt.amount - debt.payments.reduce((s, p) => s + p.amount - (p.interest ?? 0), 0));
+}
+
+export function invTotals(inv: { flows: { type: 'in' | 'out'; amount: number }[]; value?: number }) {
+  const inn = inv.flows.filter((f) => f.type === 'in').reduce((a, f) => a + f.amount, 0);
+  const out = inv.flows.filter((f) => f.type === 'out').reduce((a, f) => a + f.amount, 0);
+  const net = inn - out; // vốn còn nằm trong khoản đầu tư (theo dòng tiền)
+  const value = inv.value ?? Math.max(0, net);
+  const pl = value + out - inn; // lãi/lỗ = giá trị hiện tại + đã thu về − đã bỏ vào
+  return { inn, out, net, value, pl, roi: inn > 0 ? (pl / inn) * 100 : 0 };
 }
 
 export function goalSaved(g: { deposits: { amount: number }[] }): number {
@@ -168,4 +177,18 @@ export function matchesFilter(
     if (!hay.includes(q)) return false;
   }
   return true;
+}
+
+/** Lịch trả góp theo tháng: kỳ tới, số kỳ còn lại, tháng dự kiến tất toán */
+export function debtSchedule(debt: Debt) {
+  const rem = debtRemaining(debt);
+  if (!debt.monthly || debt.monthly <= 0 || rem <= 0) return null;
+  const monthsLeft = Math.ceil(rem / debt.monthly);
+  const day = Math.min(28, Math.max(1, debt.payDay ?? Number(debt.date.slice(8, 10)) ?? 1));
+  const start = debt.date.slice(0, 8) + '01';
+  const paid = debt.payments.length;
+  const first = addMonths(start, 1 + paid);
+  const next = first.slice(0, 8) + String(day).padStart(2, '0');
+  const end = addMonths(next, monthsLeft - 1);
+  return { rem, monthsLeft, next, end, monthly: Math.min(debt.monthly, rem) };
 }
