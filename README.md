@@ -43,6 +43,13 @@ npm run build      # kiểm tra kiểu + build ra dist/
    Mỗi lần push (hoặc chạy tay ở tab *Actions → Build Android APK → Run workflow*), tải file **chi-tieu-debug-apk** ở mục *Artifacts* của lần chạy, giải nén lấy `app-debug.apk` rồi cài lên điện thoại (cần cho phép cài từ nguồn không rõ).
    Nếu push tag dạng `v1.0.0`, APK còn được đính kèm vào *Releases*.
 
+4. **iPhone (iOS)** – workflow `.github/workflows/ios.yml` (chạy trên máy macOS của GitHub)
+   Mỗi lần push (hoặc chạy tay ở *Actions → Build iOS (unsigned IPA) → Run workflow*), tải **chi-tieu-ios-unsigned-ipa** ở mục Artifacts, giải nén lấy `ChiTieu-unsigned.ipa`.
+   File này **chưa ký**, iPhone không cài trực tiếp được. Có 3 cách:
+   - **Cách nhanh nhất, miễn phí, không cần IPA:** mở link GitHub Pages bằng **Safari** trên iPhone → nút Chia sẻ → *Thêm vào Màn hình chính*. Chạy như app thật, dùng offline.
+   - **Sideload bằng Apple ID miễn phí:** dùng **AltStore** hoặc **Sideloadly** (trên Windows/Mac) để ký và cài `ChiTieu-unsigned.ipa`. Cách này app chỉ chạy 7 ngày rồi phải cài lại, tối đa 3 app.
+   - **Cài chính thức / TestFlight / App Store:** cần tài khoản **Apple Developer (99 USD/năm)**. Khi có, thêm chứng chỉ và provisioning profile vào GitHub Secrets rồi sửa bước *Archive* để ký (hỏi mình nếu cần, mình viết giúp).
+
 > APK build ra là bản **debug** (ký bằng khóa debug) – dùng cá nhân thoải mái. Muốn đưa lên Google Play cần thêm bước ký bản release.
 
 ## Cấu trúc
