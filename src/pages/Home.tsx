@@ -32,6 +32,9 @@ export default function Home() {
   const totals = totalsFor(d, monthTx);
   const cm = catMap(d);
   const balance = totalBalance(d);
+  const live = d.wallets.filter((w) => !w.archived);
+  const cashW = live.find((w) => w.id === 'w_cash') ?? live[0];
+  const bankW = live.find((w) => w.id === 'w_bank') ?? live.find((w) => w.id !== cashW?.id);
   const hide = s.hideBalance;
   const mask = (v: string) => (hide ? '••••••' : v);
 
@@ -121,6 +124,17 @@ export default function Home() {
             </button>
           ))}
       </div>
+
+      {d.wallets.filter((w) => !w.archived).length >= 2 && (
+        <div className="quick-transfer">
+          <button className="btn" onClick={() => app.openTx({ prefill: { type: 'transfer', walletId: bankW?.id, toWalletId: cashW?.id } })}>
+            <Icon name="arrowin" size={16} /> {t('bank_to_cash')}
+          </button>
+          <button className="btn" onClick={() => app.openTx({ prefill: { type: 'transfer', walletId: cashW?.id, toWalletId: bankW?.id } })}>
+            <Icon name="arrowout" size={16} /> {t('cash_to_bank')}
+          </button>
+        </div>
+      )}
 
       <div className="grid2">
         <div className="card stat">
