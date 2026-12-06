@@ -234,3 +234,15 @@ export function csvEscape(v: string | number | undefined): string {
 }
 
 export const clamp = (n: number, a: number, b: number) => Math.min(Math.max(n, a), b);
+
+/** Trộn màu hex với trắng (t: 0..1) – dùng để làm sáng màu icon/biểu đồ ở giao diện tối */
+export function mixWhite(hex: string, t: number): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return hex;
+  const n = parseInt(m[1], 16);
+  const ch = (v: number) => Math.round(v + (255 - v) * t);
+  const r = ch((n >> 16) & 255);
+  const g = ch((n >> 8) & 255);
+  const b = ch(n & 255);
+  return '#' + [r, g, b].map((x) => x.toString(16).padStart(2, '0')).join('');
+}
