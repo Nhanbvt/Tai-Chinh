@@ -1,4 +1,5 @@
 import { useMemo } from 'react';
+import { Icon, Logo } from '../icons';
 import { useApp } from '../ctx';
 import {
   aggregateByRoot,
@@ -63,21 +64,24 @@ export default function Home() {
   return (
     <div className="page">
       <div className="page-head">
-        <div>
-          <div className="muted small">{greet}</div>
-          <h1>{t('app_name')}</h1>
+        <div className="brand">
+          <Logo size={36} />
+          <div>
+            <div className="muted small">{greet}</div>
+            <h1>{t('app_name')}</h1>
+          </div>
         </div>
         <div className="row">
-          <button className="icon-btn" onClick={() => actions.setSettings({ hideBalance: !hide })} aria-label="hide">
-            {hide ? '🙈' : '👁️'}
+          <button className="icon-btn ring" onClick={() => actions.setSettings({ hideBalance: !hide })} aria-label={t('hide_balance')} aria-pressed={hide}>
+            <Icon name={hide ? 'eyeoff' : 'eye'} size={20} />
           </button>
           {s.pinHash && (
-            <button className="icon-btn" onClick={app.lock} aria-label="lock">
-              🔒
+            <button className="icon-btn ring" onClick={app.lock} aria-label={t('lock_now')}>
+              <Icon name="lock" size={20} />
             </button>
           )}
-          <button className="icon-btn" onClick={() => app.goTab('settings')} aria-label="settings">
-            ⚙️
+          <button className="icon-btn ring" onClick={() => app.goTab('settings')} aria-label={t('settings')}>
+            <Icon name="sliders" size={20} />
           </button>
         </div>
       </div>
@@ -127,7 +131,9 @@ export default function Home() {
           </div>
         </div>
         <button className="card stat link" onClick={() => app.goTab('reports')}>
-          <div className="small muted">🍜 {t('food_this_period')}</div>
+          <div className="small muted stat-label">
+            <Icon name="food" size={16} /> {t('food_this_period')}
+          </div>
           <strong>{mask(money(foodTotal))}</strong>
           <div className="small muted">
             {t('avg_per_day')}: {mask(money(foodTotal / dayIdx))}
@@ -138,7 +144,9 @@ export default function Home() {
       {bills.length > 0 && (
         <div className="card">
           <div className="card-head">
-            <h3>🔔 {t('upcoming_bills')}</h3>
+            <h3 className="h-ic">
+              <Icon name="bell" size={18} /> {t('upcoming_bills')}
+            </h3>
             <button className="link-btn" onClick={() => app.goTab('plan')}>
               {t('see_all')}
             </button>
@@ -148,10 +156,10 @@ export default function Home() {
             const cat = r.categoryId ? cm.get(r.categoryId) : undefined;
             return (
               <div key={r.id} className="list-row">
-                <IconBadge icon={cat?.icon ?? '🧾'} color={cat?.color ?? '#eab308'} size={36} />
+                <IconBadge icon={cat?.icon ?? 'receipt'} color={cat?.color ?? '#8A6335'} size={36} />
                 <div className="grow">
                   <div className="tx-title">{r.note || cat?.name || t('bill')}</div>
-                  <div className={'small ' + (left < 0 ? 'neg' : 'muted')}>
+                  <div className={'small ' + (left < 0 ? 'danger' : 'muted')}>
                     {left < 0 ? t('overdue_days', { n: -left }) : left === 0 ? t('due_today') : t('due_in_days', { n: left })} · {fmtDate(due, lang)}
                   </div>
                 </div>
@@ -171,7 +179,9 @@ export default function Home() {
 
       <div className="card">
         <div className="card-head">
-          <h3>🎯 {t('budgets')}</h3>
+          <h3 className="h-ic">
+            <Icon name="target" size={18} /> {t('budgets')}
+          </h3>
           <button className="link-btn" onClick={() => app.goTab('plan')}>
             {t('see_all')}
           </button>
@@ -183,11 +193,11 @@ export default function Home() {
             <div key={b.id} className="budget-mini">
               <div className="row between">
                 <span>{b.name}</span>
-                <span className={'small ' + (pct >= 100 ? 'neg' : 'muted')}>
+                <span className={'small ' + (pct >= 100 ? 'danger' : 'muted')}>
                   {money(spent)} / {money(b.amount)}
                 </span>
               </div>
-              <Progress pct={pct} warn={pct >= 100} color={pct >= 80 ? 'var(--orange)' : undefined} />
+              <Progress pct={pct} warn={pct >= 100} color={pct >= 80 ? 'var(--warn)' : undefined} />
             </div>
           ))
         )}
@@ -195,7 +205,8 @@ export default function Home() {
 
       {top && (
         <div className="card insight">
-          💡 {t('insight_top', { cat: top.cat ? (lang === 'en' && top.cat.nameEn ? top.cat.nameEn : top.cat.name) : t('uncategorized'), pct: Math.round((top.total / Math.max(totals.expense, 1)) * 100) })}
+          <Icon name="bulb" size={20} />
+          <span>{t('insight_top', { cat: top.cat ? (lang === 'en' && top.cat.nameEn ? top.cat.nameEn : top.cat.name) : t('uncategorized'), pct: Math.round((top.total / Math.max(totals.expense, 1)) * 100) })}</span>
         </div>
       )}
 
@@ -208,7 +219,7 @@ export default function Home() {
         </div>
         {recent.length === 0 ? (
           <Empty
-            icon="🧾"
+            icon="receipt"
             text={t('no_tx_hint')}
             action={
               <div className="row gap center-row">

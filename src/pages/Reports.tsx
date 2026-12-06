@@ -1,13 +1,14 @@
 import { useMemo, useState } from 'react';
+import { Icon } from '../icons';
 import { BarChart, Donut, Slice } from '../charts';
 import { useApp } from '../ctx';
 import { aggregateByRoot, catLabel, catMap, isCounted, isFoodCat, rootCat, totalsFor, txBase, txsInRange } from '../lib/calc';
-import { COLORS } from '../lib/defaults';
+import { CHART_COLORS } from '../lib/defaults';
 import { useData } from '../lib/store';
 import { useLang, useMoney, useT } from '../lib/i18n';
 import { Range, addDays, daysIn, fmtCompact, fromISO, periodRange, shiftRef, todayISO, weekdayName } from '../lib/utils';
 import type { PeriodKind } from '../types';
-import { Empty, IconBadge, PeriodNav, Progress, Segmented } from '../ui';
+import { Empty, IconBadge, PeriodNav, Progress, Segmented, useTone } from '../ui';
 
 type Tab = 'overview' | 'trend' | 'food';
 
@@ -54,7 +55,7 @@ export default function Reports() {
         options={[
           { v: 'overview', label: t('overview') },
           { v: 'trend', label: t('trend') },
-          { v: 'food', label: '🍜 ' + t('food') },
+          { v: 'food', label: t('food') },
         ]}
       />
 
@@ -93,12 +94,13 @@ function Overview({
   const t = useT();
   const lang = useLang();
   const money = useMoney();
+  const tone = useTone();
   const agg = aggregateByRoot(d, txs, flow);
   const total = flow === 'expense' ? totals.expense : totals.income;
   const slices: Slice[] = agg.map((a, i) => ({
     label: catLabel(a.cat, lang, t('uncategorized')),
     value: a.total,
-    color: a.cat?.color ?? COLORS[i % COLORS.length],
+    color: tone(CHART_COLORS[i % CHART_COLORS.length]),
   }));
   const rate = totals.income > 0 ? Math.round((totals.net / totals.income) * 100) : null;
   return (
@@ -110,11 +112,11 @@ function Overview({
         </div>
         <div className="card stat">
           <div className="small muted">{t('expense')}</div>
-          <strong className="neg">{money(totals.expense)}</strong>
+          <strong className="exp">{money(totals.expense)}</strong>
         </div>
         <div className="card stat">
           <div className="small muted">{t('net')}</div>
-          <strong className={totals.net >= 0 ? 'pos' : 'neg'}>{money(totals.net)}</strong>
+          <strong className={totals.net >= 0 ? 'pos' : 'exp'}>{money(totals.net)}</strong>
         </div>
         <div className="card stat">
           <div className="small muted">{t('savings_rate')}</div>
@@ -130,13 +132,13 @@ function Overview({
         value={flow}
         onChange={setFlow}
         options={[
-          { v: 'expense', label: t('expense'), color: 'var(--red)' },
-          { v: 'income', label: t('income'), color: 'var(--green)' },
+          { v: 'expense', label: t('expense'), color: 'var(--c-expense)' },
+          { v: 'income', label: t('income'), color: 'var(--c-income)' },
         ]}
       />
 
       {agg.length === 0 ? (
-        <Empty icon="📊" text={t('no_data')} />
+        <Empty icon="chart" text={t('no_data')} />
       ) : (
         <div className="card">
           <div className="center-row">
@@ -146,7 +148,7 @@ function Overview({
             const pct = total > 0 ? (a.total / total) * 100 : 0;
             return (
               <button key={a.id} className="cat-row" onClick={() => drill(a.id === '_none' ? undefined : a.id)}>
-                <IconBadge icon={a.cat?.icon ?? '❔'} color={slices[i].color} size={36} />
+                <IconBadge icon={a.cat?.icon ?? 'box'} color={a.cat?.color ?? '#7C7770'} size={36} />
                 <div className="grow">
                   <div className="row between">
                     <span>{slices[i].label}</span>
@@ -244,10 +246,10 @@ function Trend({
         <BarChart groups={periods.map((p) => ({ label: p.label, a: p.expense, b: p.income }))} />
         <div className="legend">
           <span>
-            <i style={{ background: 'var(--red)' }} /> {t('expense')}
+            <i style={{ background: 'var(--chart-exp)' }} /> {t('expense')}
           </span>
           <span>
-            <i style={{ background: 'var(--green)' }} /> {t('income')}
+            <i style={{ background: 'var(--gold)' }} /> {t('income')}
           </span>
         </div>
       </div>
@@ -256,7 +258,7 @@ function Trend({
         <h3>{kind === 'year' ? t('spend_by_month') : t('spend_by_day')}</h3>
         <BarChart
           groups={daily.map((x) => ({ label: x.label, a: x.v }))}
-          colorA="var(--accent)"
+          colorA="var(--gold)"
           labelEvery={kind === 'year' ? 1 : daily.length > 20 ? 5 : daily.length > 10 ? 2 : 1}
         />
         <div className="grid2 small-gap">
@@ -281,12 +283,12 @@ function Trend({
             const c = x.categoryId ? cm.get(x.categoryId) : undefined;
             return (
               <button key={x.id} className="list-row btn-row" onClick={() => app.openTx({ tx: x })}>
-                <IconBadge icon={c?.icon ?? '❔'} color={c?.color ?? '#64748b'} size={36} />
+                <IconBadge icon={c?.icon ?? 'box'} color={c?.color ?? '#7C7770'} size={36} />
                 <div className="grow left">
                   <div>{x.note || catLabel(c, lang, t('uncategorized'))}</div>
                   <div className="small muted">{x.date}</div>
                 </div>
-                <strong className="neg">{money(txBase(d, x))}</strong>
+                <strong className="exp">{money(txBase(d, x))}</strong>
               </button>
             );
           })
@@ -317,6 +319,7 @@ function Food({
   const money = useMoney();
   const app = useApp();
   const cm = catMap(d);
+  const tone = useTone();
   const isFood = (x: (typeof txs)[number]) => x.type === 'expense' && isCounted(x, cm) && isFoodCat(cm, x.categoryId);
   const food = txs.filter(isFood);
   const prevFood = prevTxs.filter(isFood);
@@ -374,12 +377,12 @@ function Food({
 
   const foodBudget = d.budgets.find((b) => b.categoryIds.includes('c_food'));
 
-  if (food.length === 0) return <Empty icon="🍜" text={t('no_food_data')} />;
+  if (food.length === 0) return <Empty icon="food" text={t('no_food_data')} />;
 
   const slices: Slice[] = bySub.map(([id], i) => ({
     label: catLabel(cm.get(id), lang, t('uncategorized')),
     value: bySub[i][1],
-    color: cm.get(id)?.color && i === 0 ? '#f97316' : ['#f97316', '#fb923c', '#fdba74', '#f59e0b', '#fbbf24', '#ef4444', '#f43f5e', '#ec4899', '#a855f7', '#6366f1'][i % 10],
+    color: tone(CHART_COLORS[i % CHART_COLORS.length]),
   }));
 
   return (
@@ -389,8 +392,8 @@ function Food({
           <div className="small muted">{t('food_total')}</div>
           <strong>{money(total)}</strong>
           {change !== null && (
-            <div className={'small ' + (change > 0 ? 'neg' : 'pos')}>
-              {change > 0 ? '▲' : '▼'} {Math.abs(change)}% {t('vs_prev')}
+            <div className={'small ' + (change > 0 ? 'exp' : 'pos')}>
+              <Icon name={change > 0 ? 'arrowout' : 'arrowin'} size={13} className="inline-ic" /> {Math.abs(change)}% {t('vs_prev')}
             </div>
           )}
         </div>
@@ -412,7 +415,8 @@ function Food({
 
       {foodBudget && (
         <div className="card insight">
-          🎯 {foodBudget.name}: {money(total)} / {money(foodBudget.amount)} ({Math.round((total / Math.max(foodBudget.amount, 1)) * 100)}%)
+          <Icon name="target" size={20} />
+          <span>{foodBudget.name}: {money(total)} / {money(foodBudget.amount)} ({Math.round((total / Math.max(foodBudget.amount, 1)) * 100)}%)</span>
         </div>
       )}
 
@@ -426,7 +430,7 @@ function Food({
           const pct = (v / total) * 100;
           return (
             <button key={id} className="cat-row" onClick={() => drill(id === '_none' ? undefined : id)}>
-              <IconBadge icon={c?.icon ?? '❔'} color={slices[i].color} size={34} />
+              <IconBadge icon={c?.icon ?? 'box'} color={c?.color ?? '#7C7770'} size={34} />
               <div className="grow">
                 <div className="row between">
                   <span>{catLabel(c, lang, t('uncategorized'))}</span>
@@ -446,7 +450,9 @@ function Food({
 
       {places.length > 0 && (
         <div className="card">
-          <h3>📍 {t('top_places')}</h3>
+          <h3 className="h-ic">
+            <Icon name="pin" size={18} /> {t('top_places')}
+          </h3>
           {places.map(([name, v]) => (
             <div key={name} className="list-row">
               <div className="grow">
@@ -463,7 +469,9 @@ function Food({
 
       {topItems.length > 0 && (
         <div className="card">
-          <h3>🔁 {t('frequent_items')}</h3>
+          <h3 className="h-ic">
+            <Icon name="repeat" size={18} /> {t('frequent_items')}
+          </h3>
           {topItems.map(([name, v]) => (
             <div key={name} className="list-row">
               <div className="grow">

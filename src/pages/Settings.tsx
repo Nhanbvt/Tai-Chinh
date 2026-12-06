@@ -1,3 +1,4 @@
+import { Icon } from '../icons';
 import { useRef, useState } from 'react';
 import { useApp } from '../ctx';
 import { catLabel, catMap, walletBalance } from '../lib/calc';
@@ -83,17 +84,17 @@ export default function Settings() {
     <div className="page">
       <div className="page-head">
         <button className="icon-btn" onClick={() => app.goTab('home')} aria-label="back">
-          ‹
+          <Icon name="back" size={20} />
         </button>
         <h1 className="grow">{t('settings')}</h1>
       </div>
 
       <div className="card">
         <div className="card-head">
-          <h3>👛 {t('wallets')}</h3>
+          <h3 className="h-ic"><Icon name="wallet" size={18} /> {t('wallets')}</h3>
           <button
             className="link-btn"
-            onClick={() => setWallet({ id: uid(), name: '', icon: '💳', color: COLORS[7], currency: s.currency, initial: 0 })}
+            onClick={() => setWallet({ id: uid(), name: '', icon: 'card', color: COLORS[7], currency: s.currency, initial: 0 })}
           >
             + {t('add')}
           </button>
@@ -114,10 +115,10 @@ export default function Settings() {
 
       <div className="card">
         <div className="card-head">
-          <h3>🏷️ {t('categories')}</h3>
+          <h3 className="h-ic"><Icon name="tag" size={18} /> {t('categories')}</h3>
           <button
             className="link-btn"
-            onClick={() => setCat({ id: uid(), name: '', icon: '📦', color: COLORS[8], type: catTab })}
+            onClick={() => setCat({ id: uid(), name: '', icon: 'box', color: COLORS[8], type: catTab })}
           >
             + {t('add')}
           </button>
@@ -136,18 +137,18 @@ export default function Settings() {
             <button className="list-row btn-row" onClick={() => setCat(c)}>
               <IconBadge icon={c.icon} color={c.color} size={34} />
               <div className="grow left">
-                {catLabel(c, lang)} {c.isFood && <span className="small">🍜</span>}
+                {catLabel(c, lang)} {c.isFood && <Icon name="food" size={13} className="inline-ic" />}
                 {c.excluded && <span className="small muted"> · {t('excluded')}</span>}
               </div>
-              <span className="chev">›</span>
+              <span className="chev"><Icon name="next" size={16} /></span>
             </button>
             {d.categories
               .filter((k) => k.parentId === c.id)
               .map((k) => (
                 <button key={k.id} className="list-row btn-row sub" onClick={() => setCat(k)}>
-                  <span className="sub-icon">{k.icon}</span>
+                  <span className="sub-icon"><Icon name={k.icon} size={16} /></span>
                   <div className="grow left small">{catLabel(k, lang)}</div>
-                  <span className="chev">›</span>
+                  <span className="chev"><Icon name="next" size={16} /></span>
                 </button>
               ))}
           </div>
@@ -155,7 +156,7 @@ export default function Settings() {
       </div>
 
       <div className="card">
-        <h3>⚙️ {t('general')}</h3>
+        <h3 className="h-ic"><Icon name="sliders" size={18} /> {t('general')}</h3>
         <Field label={t('language')}>
           <Segmented
             small
@@ -217,17 +218,17 @@ export default function Settings() {
           </Field>
         </div>
         <label className="switch-row">
-          <span>🔔 {t('notify_bills')}</span>
+          <span className="h-ic"><Icon name="bell" size={16} /> {t('notify_bills')}</span>
           <input type="checkbox" checked={s.notify} onChange={toggleNotify} />
         </label>
         <label className="switch-row">
-          <span>🙈 {t('hide_balance')}</span>
+          <span className="h-ic"><Icon name="eyeoff" size={16} /> {t('hide_balance')}</span>
           <input type="checkbox" checked={s.hideBalance} onChange={(e) => actions.setSettings({ hideBalance: e.target.checked })} />
         </label>
       </div>
 
       <div className="card">
-        <h3>🔒 {t('security')}</h3>
+        <h3 className="h-ic"><Icon name="shield" size={18} /> {t('security')}</h3>
         {s.pinHash ? (
           <div className="row gap">
             <button className="btn" onClick={() => setPinMode('set')}>
@@ -246,16 +247,16 @@ export default function Settings() {
       </div>
 
       <div className="card">
-        <h3>💾 {t('data')}</h3>
+        <h3 className="h-ic"><Icon name="archive" size={18} /> {t('data')}</h3>
         <div className="row gap wrap">
           <button className="btn" onClick={exportJson}>
-            ⬇ {t('export_json')}
+            <Icon name="download" size={16} /> {t('export_json')}
           </button>
           <button className="btn" onClick={exportCsv}>
-            ⬇ {t('export_csv')}
+            <Icon name="download" size={16} /> {t('export_csv')}
           </button>
           <button className="btn" onClick={() => fileRef.current?.click()}>
-            ⬆ {t('import_json')}
+            <Icon name="upload" size={16} /> {t('import_json')}
           </button>
           <input
             ref={fileRef}
@@ -278,7 +279,7 @@ export default function Settings() {
               app.toast(t('demo_loaded'));
             }}
           >
-            🧪 {t('load_demo')}
+            <Icon name="flask" size={16} /> {t('load_demo')}
           </button>
           <button
             className="btn danger"
@@ -289,7 +290,7 @@ export default function Settings() {
               }
             }}
           >
-            🗑 {t('reset_all')}
+            <Icon name="trash" size={16} /> {t('reset_all')}
           </button>
         </div>
       </div>
@@ -460,7 +461,7 @@ function CategoryForm({ initial, onClose }: { initial: Category; onClose: () => 
             <option value="">{t('none_root')}</option>
             {parents.map((p) => (
               <option key={p.id} value={p.id}>
-                {p.icon} {catLabel(p, lang)}
+                {catLabel(p, lang)}
               </option>
             ))}
           </select>
@@ -468,7 +469,7 @@ function CategoryForm({ initial, onClose }: { initial: Category; onClose: () => 
       )}
       {!parentId && type === 'expense' && (
         <label className="switch-row">
-          <span>🍜 {t('is_food')}</span>
+          <span className="h-ic"><Icon name="food" size={16} /> {t('is_food')}</span>
           <input type="checkbox" checked={isFood} onChange={(e) => setIsFood(e.target.checked)} />
         </label>
       )}

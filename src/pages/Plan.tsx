@@ -1,3 +1,6 @@
+import { Icon } from '../icons';
+import Debts from './Debts';
+import Invest from './Invest';
 import { useState } from 'react';
 import { CategoryPicker } from '../components/TxForm';
 import { useApp } from '../ctx';
@@ -9,7 +12,7 @@ import { addMonths, daysIn, diffDays, fmtDate, parseAmount, todayISO, uid } from
 import type { Budget, Debt, Frequency, Goal, Recurring } from '../types';
 import { ColorPicker, Empty, Field, IconBadge, IconPicker, Progress, Segmented, Sheet } from '../ui';
 
-type Sub = 'budgets' | 'goals' | 'recurring' | 'debts';
+type Sub = 'budgets' | 'goals' | 'recurring' | 'debts' | 'invest';
 
 export default function Plan() {
   const t = useT();
@@ -28,12 +31,14 @@ export default function Plan() {
           { v: 'goals', label: t('goals') },
           { v: 'recurring', label: t('recurring') },
           { v: 'debts', label: t('debts') },
+          { v: 'invest', label: t('invest') },
         ]}
       />
       {sub === 'budgets' && <Budgets />}
       {sub === 'goals' && <Goals />}
       {sub === 'recurring' && <Recurrings />}
       {sub === 'debts' && <Debts />}
+      {sub === 'invest' && <Invest />}
     </div>
   );
 }
@@ -52,7 +57,7 @@ function Budgets() {
 
   return (
     <>
-      {d.budgets.length === 0 && <Empty icon="🎯" text={t('no_budget_hint')} />}
+      {d.budgets.length === 0 && <Empty icon="target" text={t('no_budget_hint')} />}
       {d.budgets.map((b) => {
         const spent = budgetSpent(d, b, today);
         const pct = b.amount > 0 ? (spent / b.amount) * 100 : 0;
@@ -63,7 +68,7 @@ function Budgets() {
         return (
           <div key={b.id} className="card">
             <button className="plain-row" onClick={() => setEdit(b)}>
-              <IconBadge icon={first?.icon ?? '💳'} color={first?.color ?? '#6366f1'} />
+              <IconBadge icon={first?.icon ?? 'card'} color={first?.color ?? '#7C7770'} />
               <div className="grow left">
                 <div className="row between">
                   <strong>{b.name}</strong>
@@ -75,12 +80,12 @@ function Budgets() {
               </div>
             </button>
             <div className="row between budget-nums">
-              <span className={pct >= 100 ? 'neg' : ''}>{money(spent)}</span>
+              <span className={pct >= 100 ? 'danger' : ''}>{money(spent)}</span>
               <span className="muted">{money(b.amount)}</span>
             </div>
-            <Progress pct={pct} warn={pct >= 100} color={pct >= 80 ? 'var(--orange)' : undefined} />
+            <Progress pct={pct} warn={pct >= 100} color={pct >= 80 ? 'var(--warn)' : undefined} />
             <div className="small row between" style={{ marginTop: 6 }}>
-              <span className={remain < 0 ? 'neg' : 'muted'}>
+              <span className={remain < 0 ? 'danger' : 'muted'}>
                 {remain >= 0 ? t('remaining') : t('over')}: {money(Math.abs(remain))}
               </span>
               {remain > 0 && (
@@ -90,15 +95,15 @@ function Budgets() {
               )}
             </div>
             {pct >= 100 ? (
-              <div className="alert bad">⚠️ {t('budget_exceeded')}</div>
+              <div className="alert bad"><Icon name="alert" size={16} /> {t('budget_exceeded')}</div>
             ) : pct >= 80 ? (
-              <div className="alert warn">⚡ {t('budget_near')}</div>
+              <div className="alert warn"><Icon name="bolt" size={16} /> {t('budget_near')}</div>
             ) : null}
             <button
               className="link-btn"
               onClick={() => app.goTx({ categoryId: b.categoryIds.length === 1 ? b.categoryIds[0] : undefined, kind: b.period, ref: today, type: 'expense' })}
             >
-              {t('view_transactions')} ›
+              {t('view_transactions')} <Icon name="next" size={14} />
             </button>
           </div>
         );
@@ -172,7 +177,7 @@ function BudgetForm({ initial, onClose }: { initial: Budget; onClose: () => void
       <div className="chips">
         {roots.map((c) => (
           <button key={c.id} className={'chip' + (ids.includes(c.id) ? ' on' : '')} onClick={() => toggle(c.id)}>
-            {c.icon} {catLabel(c, lang)}
+            {catLabel(c, lang)}
           </button>
         ))}
       </div>
@@ -192,7 +197,7 @@ function Goals() {
   const today = todayISO();
   return (
     <>
-      {d.goals.length === 0 && <Empty icon="🐷" text={t('no_goal_hint')} />}
+      {d.goals.length === 0 && <Empty icon="piggy" text={t('no_goal_hint')} />}
       {d.goals.map((g) => {
         const saved = goalSaved(g);
         const pct = g.target > 0 ? (saved / g.target) * 100 : 0;
@@ -220,7 +225,7 @@ function Goals() {
                 {t('goal_need_per_month', { v: money(left / monthsLeft) })}
               </div>
             )}
-            {saved >= g.target && g.target > 0 && <div className="alert good">🎉 {t('goal_done')}</div>}
+            {saved >= g.target && g.target > 0 && <div className="alert good"><Icon name="check" size={16} /> {t('goal_done')}</div>}
             <div className="row gap" style={{ marginTop: 8 }}>
               <button className="btn grow" onClick={() => setDep({ g, sign: 1 })}>
                 + {t('deposit')}
@@ -234,7 +239,7 @@ function Goals() {
       })}
       <button
         className="btn primary block"
-        onClick={() => setEdit({ id: uid(), name: '', icon: '🎯', color: COLORS[8], target: 0, deposits: [] })}
+        onClick={() => setEdit({ id: uid(), name: '', icon: 'target', color: COLORS[8], target: 0, deposits: [] })}
       >
         + {t('add_goal')}
       </button>
@@ -311,7 +316,7 @@ function GoalForm({ initial, onClose }: { initial: Goal; onClose: () => void }) 
                   <div>{p.note || (p.amount > 0 ? t('deposit') : t('withdraw'))}</div>
                   <div className="small muted">{p.date}</div>
                 </div>
-                <strong className={p.amount >= 0 ? 'pos' : 'neg'}>{p.amount >= 0 ? '+' : ''}{p.amount.toLocaleString()}</strong>
+                <strong className={p.amount >= 0 ? 'pos' : 'exp'}>{p.amount >= 0 ? '+' : ''}{p.amount.toLocaleString()}</strong>
               </div>
             ))}
         </>
@@ -361,7 +366,7 @@ function DepositForm({ goal, sign, onClose }: { goal: Goal; sign: 1 | -1; onClos
             .filter((w) => !w.archived)
             .map((w) => (
               <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
+                {w.name}
               </option>
             ))}
         </select>
@@ -383,7 +388,7 @@ function Recurrings() {
   const sorted = [...d.recurrings].sort((a, b) => ((nextDueDate(a) ?? '9') < (nextDueDate(b) ?? '9') ? -1 : 1));
   return (
     <>
-      {d.recurrings.length === 0 && <Empty icon="🔁" text={t('no_recurring_hint')} />}
+      {d.recurrings.length === 0 && <Empty icon="repeat" text={t('no_recurring_hint')} />}
       {sorted.map((r) => {
         const due = nextDueDate(r);
         const cat = r.categoryId ? cm.get(r.categoryId) : undefined;
@@ -391,7 +396,7 @@ function Recurrings() {
         return (
           <div key={r.id} className={'card' + (r.active ? '' : ' dim')}>
             <button className="plain-row" onClick={() => setEdit(r)}>
-              <IconBadge icon={cat?.icon ?? '🧾'} color={cat?.color ?? '#eab308'} />
+              <IconBadge icon={cat?.icon ?? 'receipt'} color={cat?.color ?? '#A07C2E'} />
               <div className="grow left">
                 <strong>{r.note || catLabel(cat, lang, t('bill'))}</strong>
                 <div className="small muted">
@@ -399,17 +404,17 @@ function Recurrings() {
                   {r.interval > 1 ? ` ×${r.interval}` : ''} · {r.autoRecord ? t('auto_record') : t('reminder_only')}
                 </div>
                 {due && (
-                  <div className={'small ' + (left !== null && left < 0 && !r.autoRecord ? 'neg' : 'muted')}>
+                  <div className={'small ' + (left !== null && left < 0 && !r.autoRecord ? 'danger' : 'muted')}>
                     {t('next')}: {fmtDate(due, lang)}
                   </div>
                 )}
               </div>
-              <strong className={r.type === 'income' ? 'pos' : 'neg'}>{money(r.amount)}</strong>
+              <strong className={r.type === 'income' ? 'pos' : 'exp'}>{money(r.amount)}</strong>
             </button>
             {!r.autoRecord && due && r.active && (
               <div className="row gap" style={{ marginTop: 8 }}>
                 <button className="btn mini primary" onClick={() => actions.payRecurring(r.id)}>
-                  ✓ {t('mark_paid')}
+                  <Icon name="check" size={14} /> {t('mark_paid')}
                 </button>
                 <button className="btn mini" onClick={() => actions.skipRecurring(r.id)}>
                   {t('skip')}
@@ -523,8 +528,8 @@ function RecurringForm({ initial, onClose }: { initial: Recurring; onClose: () =
           setCatId(undefined);
         }}
         options={[
-          { v: 'expense', label: t('expense'), color: 'var(--red)' },
-          { v: 'income', label: t('income'), color: 'var(--green)' },
+          { v: 'expense', label: t('expense'), color: 'var(--c-expense)' },
+          { v: 'income', label: t('income'), color: 'var(--income)' },
         ]}
       />
       <Field label={t('note')}>
@@ -543,7 +548,7 @@ function RecurringForm({ initial, onClose }: { initial: Recurring; onClose: () =
           ) : (
             <span className="muted">{t('pick_category')}</span>
           )}
-          <span className="chev">›</span>
+          <span className="chev"><Icon name="next" size={16} /></span>
         </button>
       </Field>
       <Field label={t('wallet')}>
@@ -552,7 +557,7 @@ function RecurringForm({ initial, onClose }: { initial: Recurring; onClose: () =
             .filter((w) => !w.archived)
             .map((w) => (
               <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
+                {w.name}
               </option>
             ))}
         </select>
@@ -604,243 +609,6 @@ function RecurringForm({ initial, onClose }: { initial: Recurring; onClose: () =
           }}
         />
       )}
-    </Sheet>
-  );
-}
-
-/* ───────────────────────── Nợ ───────────────────────── */
-
-function Debts() {
-  const d = useData();
-  const t = useT();
-  const lang = useLang();
-  const money = useMoney();
-  const today = todayISO();
-  const [edit, setEdit] = useState<Debt | null>(null);
-  const [pay, setPay] = useState<Debt | null>(null);
-  const borrow = d.debts.filter((x) => x.kind === 'borrow');
-  const lend = d.debts.filter((x) => x.kind === 'lend');
-  const owe = borrow.reduce((a, x) => a + debtRemaining(x), 0);
-  const owed = lend.reduce((a, x) => a + debtRemaining(x), 0);
-
-  const renderList = (list: Debt[]) =>
-    list.map((x) => {
-      const rem = debtRemaining(x);
-      const paid = x.amount - rem;
-      const pct = x.amount > 0 ? (paid / x.amount) * 100 : 0;
-      const overdue = x.due && rem > 0 && x.due < today;
-      return (
-        <div key={x.id} className={'card' + (rem === 0 ? ' dim' : '')}>
-          <button className="plain-row" onClick={() => setEdit(x)}>
-            <IconBadge icon={x.kind === 'borrow' ? '📥' : '📤'} color={x.kind === 'borrow' ? '#ef4444' : '#10b981'} />
-            <div className="grow left">
-              <strong>{x.person}</strong>
-              <div className={'small ' + (overdue ? 'neg' : 'muted')}>
-                {fmtDate(x.date, lang)}
-                {x.due ? ` → ${fmtDate(x.due, lang)}` : ''}
-                {overdue ? ' · ' + t('overdue') : ''}
-              </div>
-              {x.note && <div className="small muted">{x.note}</div>}
-            </div>
-            <div className="right">
-              <strong>{money(rem)}</strong>
-              <div className="small muted">/ {money(x.amount)}</div>
-            </div>
-          </button>
-          <Progress pct={pct} color={x.kind === 'borrow' ? 'var(--red)' : 'var(--green)'} />
-          {rem > 0 ? (
-            <button className="btn mini" style={{ marginTop: 8 }} onClick={() => setPay(x)}>
-              {x.kind === 'borrow' ? t('record_repay') : t('record_collect')}
-            </button>
-          ) : (
-            <div className="alert good">✓ {t('settled')}</div>
-          )}
-        </div>
-      );
-    });
-
-  return (
-    <>
-      <div className="grid2">
-        <div className="card stat">
-          <div className="small muted">{t('i_owe')}</div>
-          <strong className="neg">{money(owe)}</strong>
-        </div>
-        <div className="card stat">
-          <div className="small muted">{t('owed_to_me')}</div>
-          <strong className="pos">{money(owed)}</strong>
-        </div>
-      </div>
-      {d.debts.length === 0 && <Empty icon="🤝" text={t('no_debt_hint')} />}
-      {borrow.length > 0 && <div className="section-title">{t('borrowed')}</div>}
-      {renderList(borrow)}
-      {lend.length > 0 && <div className="section-title">{t('lent')}</div>}
-      {renderList(lend)}
-      <button
-        className="btn primary block"
-        onClick={() => setEdit({ id: uid(), kind: 'borrow', person: '', amount: 0, date: today, note: '', payments: [] })}
-      >
-        + {t('add_debt')}
-      </button>
-      {edit && <DebtForm initial={edit} onClose={() => setEdit(null)} />}
-      {pay && <DebtPay debt={pay} onClose={() => setPay(null)} />}
-    </>
-  );
-}
-
-function DebtForm({ initial, onClose }: { initial: Debt; onClose: () => void }) {
-  const d = useData();
-  const t = useT();
-  const isNew = !d.debts.some((x) => x.id === initial.id);
-  const [kind, setKind] = useState(initial.kind);
-  const [person, setPerson] = useState(initial.person);
-  const [amountStr, setAmountStr] = useState(initial.amount ? String(initial.amount) : '');
-  const [date, setDate] = useState(initial.date);
-  const [due, setDue] = useState(initial.due ?? '');
-  const [note, setNote] = useState(initial.note);
-  const [walletId, setWalletId] = useState('');
-  const amount = parseAmount(amountStr);
-  return (
-    <Sheet
-      title={isNew ? t('add_debt') : t('edit_debt')}
-      onClose={onClose}
-      tall
-      footer={
-        <div className="row gap">
-          {!isNew && (
-            <button
-              className="btn danger"
-              onClick={() => {
-                if (confirm(t('confirm_delete'))) {
-                  actions.deleteDebt(initial.id);
-                  onClose();
-                }
-              }}
-            >
-              {t('delete')}
-            </button>
-          )}
-          <button
-            className="btn primary grow"
-            onClick={() => {
-              if (!person.trim() || !amount || amount <= 0) return;
-              actions.saveDebt({ ...initial, kind, person: person.trim(), amount, date, due: due || undefined, note: note.trim() }, isNew ? walletId || undefined : undefined);
-              onClose();
-            }}
-          >
-            {t('save')}
-          </button>
-        </div>
-      }
-    >
-      <Segmented
-        value={kind}
-        onChange={setKind}
-        options={[
-          { v: 'borrow', label: t('i_borrowed'), color: 'var(--red)' },
-          { v: 'lend', label: t('i_lent'), color: 'var(--green)' },
-        ]}
-      />
-      <Field label={t('person')}>
-        <input value={person} onChange={(e) => setPerson(e.target.value)} />
-      </Field>
-      <Field label={t('amount')}>
-        <input inputMode="decimal" value={amountStr} onChange={(e) => setAmountStr(e.target.value)} placeholder="5tr" />
-      </Field>
-      <div className="row gap">
-        <Field label={t('date')}>
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-        </Field>
-        <Field label={t('due_date')}>
-          <input type="date" value={due} onChange={(e) => setDue(e.target.value)} />
-        </Field>
-      </div>
-      <Field label={t('note')}>
-        <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
-      {isNew && (
-        <Field label={t('link_wallet')} hint={t('link_wallet_hint')}>
-          <select value={walletId} onChange={(e) => setWalletId(e.target.value)}>
-            <option value="">{t('dont_record')}</option>
-            {d.wallets
-              .filter((w) => !w.archived)
-              .map((w) => (
-                <option key={w.id} value={w.id}>
-                  {w.icon} {w.name}
-                </option>
-              ))}
-          </select>
-        </Field>
-      )}
-      {!isNew && initial.payments.length > 0 && (
-        <>
-          <div className="section-title">{t('history')}</div>
-          {initial.payments.map((p) => (
-            <div key={p.id} className="list-row">
-              <div className="grow">
-                <div>{p.note || (initial.kind === 'borrow' ? t('record_repay') : t('record_collect'))}</div>
-                <div className="small muted">{p.date}</div>
-              </div>
-              <strong>{p.amount.toLocaleString()}</strong>
-            </div>
-          ))}
-        </>
-      )}
-    </Sheet>
-  );
-}
-
-function DebtPay({ debt, onClose }: { debt: Debt; onClose: () => void }) {
-  const d = useData();
-  const t = useT();
-  const money = useMoney();
-  const rem = debtRemaining(debt);
-  const [amountStr, setAmountStr] = useState(String(rem));
-  const [date, setDate] = useState(todayISO());
-  const [note, setNote] = useState('');
-  const [walletId, setWalletId] = useState('');
-  const amount = parseAmount(amountStr);
-  return (
-    <Sheet
-      title={(debt.kind === 'borrow' ? t('record_repay') : t('record_collect')) + ' · ' + debt.person}
-      onClose={onClose}
-      footer={
-        <button
-          className="btn primary block"
-          onClick={() => {
-            if (!amount || amount <= 0) return;
-            actions.payDebt(debt.id, Math.min(amount, rem), date, note.trim(), walletId || undefined);
-            onClose();
-          }}
-        >
-          {t('save')}
-        </button>
-      }
-    >
-      <div className="hint">
-        {t('remaining')}: {money(rem)}
-      </div>
-      <Field label={t('amount')}>
-        <input inputMode="decimal" autoFocus value={amountStr} onChange={(e) => setAmountStr(e.target.value)} />
-      </Field>
-      <Field label={t('date')}>
-        <input type="date" value={date} onChange={(e) => setDate(e.target.value)} />
-      </Field>
-      <Field label={t('note')}>
-        <input value={note} onChange={(e) => setNote(e.target.value)} />
-      </Field>
-      <Field label={t('link_wallet')} hint={t('link_wallet_hint')}>
-        <select value={walletId} onChange={(e) => setWalletId(e.target.value)}>
-          <option value="">{t('dont_record')}</option>
-          {d.wallets
-            .filter((w) => !w.archived)
-            .map((w) => (
-              <option key={w.id} value={w.id}>
-                {w.icon} {w.name}
-              </option>
-            ))}
-        </select>
-      </Field>
     </Sheet>
   );
 }
